@@ -1,0 +1,68 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CampusNow</title>
+<meta name="claude:search" content="CampusNow is a campus companion web app. A student checks classes, finds a room and follows walking directions, and a guest browses campus buildings. It is a clean blue and white mobile layout with sample data.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#F3F4F6;--card:#fff;--text:#0F172A;--muted:#64748B;--blue:#1D4ED8;--on:#fff;--soft:#DBEAFE;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0B1220;--card:#162033;--text:#F1F5F9;--muted:#A5B4C8;--blue:#8AB4FF;--on:#0B1220;--soft:#1E335C}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0B1220;--card:#162033;--text:#F1F5F9;--muted:#A5B4C8;--blue:#8AB4FF;--on:#0B1220;--soft:#1E335C}
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--text);font:15px/1.45 Inter,Arial,sans-serif}
+main{max-width:430px;margin:auto;padding:24px 20px 100px;display:grid;gap:14px}
+h1{font-size:28px;letter-spacing:-.02em}h2{font-size:18px}small{color:var(--muted);display:block}
+.card{background:var(--card);color:var(--text);border:1px solid transparent;border-radius:16px;padding:16px;text-align:left;font:inherit;width:100%}
+.next{border:2px solid var(--blue)}.soft{background:var(--soft)}
+.pill{display:inline-block;background:var(--soft);color:var(--blue);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600}
+button{cursor:pointer;font:inherit}.btn{background:var(--blue);color:var(--on);border:1px solid var(--blue);border-radius:12px;padding:14px;font-weight:600;width:100%}
+.line{background:var(--card);color:var(--blue)}input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--muted);background:var(--card);color:var(--text);font:inherit}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.photo{height:130px;border-radius:16px;background:linear-gradient(#93C5FD 45%,#B45309 45% 80%,#4D7C0F 80%);color:#fff;display:flex;align-items:end;padding:12px;font-weight:700;text-shadow:0 1px 4px #000}
+.map{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;text-align:center}.map div{background:var(--soft);border-radius:10px;padding:28px 4px}.map .here{background:var(--blue);color:var(--on)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;max-width:108px;background:none;border:0;color:var(--muted);padding:14px 0}nav [aria-current]{color:var(--blue);font-weight:700}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+</style></head><body><main id="app"></main><nav id="nav" aria-label="Main"></nav>
+<script>
+// State mirrors the Figma Variables: role, name, remindersOn
+const state={screen:'signin',role:'',name:'User',remindersOn:true,classId:0,query:''};
+const classes=[
+ {code:'DES 204 · Lecture',name:'Interaction Design',time:'10:00–11:30',room:'Design Building · Level 2 · Room B204'},
+ {code:'DES 212 · Seminar',name:'Visual Communication',time:'13:00–14:00',room:'Arts Building · Level 1 · Room A112'},
+ {code:'DES 230 · Lab',name:'Creative Coding',time:'15:00–16:30',room:'Innovation Hub · Level 1 · Room C106'}];
+const places=['Design Building · East entrance, lift access','Library · Central lawn, step-free','Student center · Ramp access','Innovation Hub · Lift access'];
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const btn=(t,go,cls='')=>`<button class="btn ${cls}" data-go="${go}">${t}</button>`;
+const box=(t,cls='')=>`<div class="card ${cls}">${t}</div>`;
+const lesson=(c,i)=>`<button class="card ${i?'':'next'}" data-class="${i}"><small>${c.code}</small><h2>${c.name}</h2>${c.time}<small>${c.room}</small></button>`;
+const list=()=>places.filter(p=>p.toLowerCase().includes(state.query.toLowerCase())).map(p=>box(p)).join('')||box('No building found. Try another name.');
+const screens={
+ signin:()=>`<h1>CampusNow</h1><h2>Welcome back</h2><label>University email<input id="email" type="email" placeholder="you@university.kz"></label><label>Password (demo, any text)<input id="pass" type="password"></label><p id="err" role="alert"></p>${btn('Sign in','login')}${btn('Continue as guest','guest','line')}`,
+ home:()=>`<small>Tuesday, October 13</small><h1>Morning, ${esc(state.name)}.</h1><div class="card next"><span class="pill">Up next · in 19 min</span><h2>Interaction Design</h2>10:00–11:30<small>${classes[0].room}</small></div>${btn('View class →','class')}<div class="two">${box('<b>3 classes</b><small>On your schedule</small>')}${box('<b>6 min walk</b><small>To your next class</small>')}</div><div class="photo">Your campus, connected.</div>`,
+ schedule:()=>`<h1>Schedule</h1><small>Today’s classes</small>${classes.map(lesson).join('')}`,
+ class:()=>{const c=classes[state.classId];return `<span class="pill">${c.code}</span><h1>${c.name}</h1>${box(`Today, ${c.time}<small>${c.room}</small>`)}${state.classId?'':btn('View room location','room')}${btn('Back to schedule','schedule','line')}`},
+ room:()=>`<h1>Room B204</h1><small>Design Building · Level 2</small><div class="card map"><div>Library</div><div class="here">Design</div><div>Science</div></div>${box('Enter from the Central lawn. Take the lift to level 2.')}<small>6 min walk · 420 m</small>${btn('Get directions','route')}`,
+ route:()=>`<h1>Route to B204</h1>${['Head toward Central lawn for 180 m','Turn right at the lawn, then 240 m','East entrance, lift to level 2'].map((s,i)=>box(`<small>Step ${i+1}</small>${s}`)).join('')}${btn('I’ve arrived ✓','arrived')}`,
+ arrived:()=>`<h1>Right place. Right on time.</h1>${box('<h2>Room B204</h2><span class="pill">✓ Route complete</span>')}${box('Interaction Design<small>10:00–11:30 · Dr. Elena Park</small>','soft')}${btn('Back to schedule','schedule')}`,
+ campus:()=>`<h1>Campus</h1><input id="q" aria-label="Search buildings" placeholder="Search buildings" value="${esc(state.query)}"><div id="list" style="display:grid;gap:10px">${list()}</div>${state.role==='guest'?btn('Sign in','signin','line'):''}`,
+ profile:()=>`<h1>Profile</h1>${box(`<h2>${esc(state.name)}</h2><span class="pill">Student</span><small>Design studies · Year 2</small>`)}${btn('Edit profile','edit')}${btn(`Class reminders: ${state.remindersOn?'On':'Off'}`,'toggle','line')}${btn('Sign out','signin','line')}`,
+ edit:()=>`<h1>Edit profile</h1><label>Display name<input id="name" value="${esc(state.name)}"></label><p id="err" role="alert"></p>${btn('Save changes','save')}${btn('Cancel','profile','line')}`};
+const $=id=>document.getElementById(id);
+function render(){
+ $('app').innerHTML=screens[state.screen]();
+ const tabs=state.role==='student'?['home','schedule','campus','profile']:[];
+ $('nav').innerHTML=tabs.map(t=>`<button data-go="${t}" ${t===state.screen?'aria-current="page"':''}>${t[0].toUpperCase()+t.slice(1)}</button>`).join('');
+}
+function show(s){state.screen=s;render();scrollTo(0,0)}
+document.addEventListener('click',e=>{
+ const c=e.target.closest('[data-class]'); if(c){state.classId=+c.dataset.class;return show('class')}
+ const el=e.target.closest('[data-go]'); if(!el)return; let go=el.dataset.go;
+ if(go==='login'){ if(!$('email').value.includes('@')||!$('pass').value){$('err').textContent='Enter an email and a password.';return} state.role='student';go='home'}
+ if(go==='guest'){state.role='guest';go='campus'}
+ if(go==='signin')state.role='';
+ if(go==='class')state.classId=0;
+ if(go==='toggle'){state.remindersOn=!state.remindersOn;return render()}
+ if(go==='save'){const n=$('name').value.trim(); if(!n){$('err').textContent='Enter a name.';return} state.name=n;go='profile'}
+ show(go);
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'){state.query=e.target.value;$('list').innerHTML=list()}});
+render();
+</script></body></html>
